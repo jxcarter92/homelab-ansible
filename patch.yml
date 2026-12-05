@@ -1,0 +1,12 @@
+- name: Patch homelab
+  hosts: servers
+  become: true
+  tasks:
+    - name: Update all packages
+      ansible.builtin.apt:
+        update_cache: yes
+        upgrade: dist
+
+    - name: Test url-shortener healthz
+      ansible.builtin.uri:
+        url: http://10.43.49.248/healthz
