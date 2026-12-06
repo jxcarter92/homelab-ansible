@@ -7,6 +7,26 @@
         update_cache: yes
         upgrade: dist
 
+    - name: Check if file exists
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_file
+
+    - name: Reboot if needed
+      ansible.builtin.reboot:
+        msg: "Rebooting after patching"
+      when: reboot_file.stat.exists
+
+    - name: Check all pods are ready
+      ansible.builtin.command: kubectl wait --for=condition=Ready pods --all --timeout=120s
+      changed_when: false
+
     - name: Test url-shortener healthz
       ansible.builtin.uri:
         url: http://10.43.49.248/healthz
+      register: health
+      until: health.status == 200
+      retries: 10
+      delay: 15
+
+
