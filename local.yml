@@ -1,5 +1,6 @@
 - name: Patch homelab
-  hosts: servers
+  hosts: localhost
+  connection: local
   become: true
   tasks:
     - name: Update all packages
@@ -11,11 +12,6 @@
       ansible.builtin.stat:
         path: /var/run/reboot-required
       register: reboot_file
-
-    - name: Reboot if needed
-      ansible.builtin.reboot:
-        msg: "Rebooting after patching"
-      when: reboot_file.stat.exists
 
     - name: Check all pods are ready
       ansible.builtin.command: kubectl wait --for=condition=Ready pods --all --timeout=120s
@@ -29,4 +25,7 @@
       retries: 10
       delay: 15
 
+    - name: Schedule reboot if needed
+      ansible.builtin.command: shutdown -r +1
+      when: reboot_file.stat.exists
 
